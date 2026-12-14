@@ -13,7 +13,14 @@
     <h1>중앙고등학교 바이브코딩 시작!</h1>
     <p>내 이름: 박선우</p>
     <button onclick="document.getElementById('message').hidden = false">오늘의 각오</button>
+    <p id="count">누른 횟수: 0회</p>
     <p id="message" hidden>열심히 하기!</p>
   </main>
+  <script>
+  let count = 0;
+  document.querySelector('button').addEventListener('click', () => {
+    document.getElementById('count').textContent = `누른 횟수: ${++count}회`;
+  });
+</script>
 </body>
 </html>
