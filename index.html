@@ -52,7 +52,7 @@
     .hero {
       padding: clamp(3rem, 8vw, 6rem) 2rem;
       border-radius: 1.5rem;
-      background: linear-gradient(135deg, #eef2ff, var(--card-color));
+      background: linear-gradient(135deg, #fff, #e5e7eb 55%, #111827);
       text-align: center;
     }
     .hero-badge {
@@ -89,10 +89,15 @@
       color: white;
       font-weight: 700;
       text-decoration: none;
+      transition: transform .2s ease, box-shadow .2s ease;
     }
     .hero-button-secondary {
       background: transparent;
       color: var(--accent-color);
+    }
+    .hero-button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 18px #0f172a33;
     }
   </style>
 </head>
