@@ -66,6 +66,105 @@
       font-size: 1.25rem;
       cursor: pointer;
     }
+    #theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      background: var(--card-color);
+      color: var(--text-color);
+      cursor: pointer;
+    }
+    #theme-toggle svg {
+      width: 1.1rem;
+      height: 1.1rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 1.8;
+    }
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      max-width: 64rem;
+      margin: 1.5rem auto;
+    }
+    #edit-mode-toggle,
+    .section-add-button,
+    .item-actions button {
+      padding: 0.55rem 0.85rem;
+      border: 1px solid var(--accent-color);
+      border-radius: 0.6rem;
+      background: var(--card-color);
+      color: var(--accent-color);
+      cursor: pointer;
+    }
+    .section-add-button,
+    .item-actions {
+      display: none;
+    }
+    .item-actions {
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.75rem;
+    }
+    body.edit-mode .section-add-button { display: inline-flex; }
+    body.edit-mode .item-actions { display: flex; }
+    .editor-actions { display: none; }
+    body.edit-mode th.editor-actions,
+    body.edit-mode td.editor-actions { display: table-cell; }
+    .editor-field {
+      display: grid;
+      gap: 0.35rem;
+      margin: 0.9rem 0;
+    }
+    .editor-field input,
+    .editor-field select,
+    .editor-field textarea {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 0.65rem;
+      border: 1px solid #94a3b8;
+      border-radius: 0.5rem;
+      background: var(--background-color);
+      color: var(--text-color);
+      font: inherit;
+    }
+    .editor-field textarea { min-height: 5rem; resize: vertical; }
+    .editor-dialog-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    .activity-table td:nth-child(4) { white-space: pre-line; }
+    .theme-bubble-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .theme-bubble {
+      position: absolute;
+      bottom: -2rem;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.18;
+      animation: bubble-rise 0.75s ease-out forwards;
+    }
+    @keyframes bubble-rise {
+      to { transform: translateY(-105vh) scale(1.3); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .theme-bubble { animation-duration: 0.01ms; }
+    }
     .hero {
       padding: clamp(3rem, 8vw, 6rem) 2rem;
       border-radius: 1.5rem;
@@ -171,7 +270,8 @@
     .stats-card {
       padding: 1.5rem;
       border-radius: 1rem;
-      background: #fff;
+      background: var(--card-color);
+      color: var(--text-color);
       text-align: center;
       box-shadow: 0 4px 16px #0f172a0d;
     }
@@ -188,7 +288,8 @@
     .subject-card {
       padding: 1.5rem;
       border-radius: 1rem;
-      background: #fff;
+      background: var(--card-color);
+      color: var(--text-color);
       box-shadow: 0 4px 16px #0f172a0d;
     }
     .roadmap-section {
@@ -275,6 +376,8 @@
       padding: 0.7rem 1rem;
       border: 1px solid #cbd5e1;
       border-radius: 0.6rem;
+      background: var(--card-color);
+      color: var(--text-color);
     }
     .activity-table {
       width: 100%;
@@ -484,6 +587,7 @@
       .navbar-links.is-open {
         display: flex;
       }
+      .editor-toolbar { margin: 1.5rem 0; }
       .site-footer {
         align-items: flex-start;
         flex-direction: column;
@@ -499,7 +603,7 @@
     @media print {
       body { --background-color: #fff; --card-color: #fff; --text-color: #000;
         background: #fff !important; color: #000 !important; }
-      .navbar, .project-filters, #back-to-top, #theme-toggle, .toast, button {
+      .navbar, .project-filters, #back-to-top, #theme-toggle, .toast, button, .editor-toolbar, .item-actions {
         display: none !important;
       }
       .about-card, .stats-card, .subject-card, .reading-card, .project-card,
@@ -529,6 +633,10 @@
       <a class="hero-button hero-button-secondary" href="#about">자기소개 요약</a>
     </div>
   </section>
+  <div class="editor-toolbar">
+    <button id="edit-mode-toggle" type="button" aria-pressed="false">편집하기</button>
+    <span id="editor-status" role="status" aria-live="polite">수정 내용은 이 브라우저에 자동 저장됩니다.</span>
+  </div>
   <section class="about-section" id="about" aria-label="자기소개">
     <div class="about-grid">
       <article class="about-card">
@@ -698,7 +806,20 @@
     <p id="modal-reflection"></p>
     <button id="modal-close" type="button">닫기</button>
   </dialog>
-  <button id="theme-toggle" type="button">🌙 다크모드</button>
+  <dialog class="project-modal" id="content-editor" aria-labelledby="editor-title">
+    <form id="content-editor-form">
+      <h2 id="editor-title">항목 편집</h2>
+      <div id="editor-fields"></div>
+      <div class="editor-dialog-actions">
+        <button type="submit">저장</button>
+        <button id="editor-cancel" type="button">취소</button>
+      </div>
+    </form>
+  </dialog>
+  <button id="theme-toggle" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.6 8.6 0 1 0 20.2 15.4Z"></path></svg>
+    <span>다크 모드</span>
+  </button>
   <footer class="site-footer">
     <p>중앙고등학교 | [이름] 진학 포트폴리오</p>
     <div class="footer-contact">
@@ -713,19 +834,46 @@ body.dark { --background-color: #0f172a; --card-color: #1e293b; --text-color: #f
 body.dark .hero { background: linear-gradient(135deg, #334155, #0f172a); }
 body.dark .hero p { color: #cbd5e1; }
 body.dark .hero-badge { background: #334155; color: #c7d2fe; }
+body.dark .about-tags span, body.dark .category-badge, body.dark .tool-tags span { background: #334155; color: #c7d2fe; }
+body.dark .project-banner { background: linear-gradient(135deg, #334155, #1e293b); }
+body.dark .stats-card strong { color: #a5b4fc; }
+body.dark .reading-card .author, body.dark .roadmap-item p { color: #cbd5e1; }
+body.dark #theme-toggle { border: 1px solid #475569; background: var(--card-color); color: var(--text-color); }
+body.dark .roadmap-list, body.dark .site-footer { border-color: #475569; }
+body.dark .activity-table th, body.dark .activity-table td { border-color: #475569; }
+body.dark .activity-search, body.dark .menu-toggle { border-color: #475569; }
 </style>
 <script>
 const darkButton = document.querySelector("#theme-toggle");
 document.body.classList.toggle("dark", localStorage.getItem("pf_dark") === "true");
+const showThemeBubbles = (isDark) => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = document.createElement("div");
+  layer.className = "theme-bubble-layer";
+  layer.setAttribute("aria-hidden", "true");
+  layer.style.color = isDark ? "#a5b4fc" : "#4f46e5";
+  for (let i = 0; i < 7; i += 1) {
+    const bubble = document.createElement("span");
+    const size = 12 + Math.random() * 24;
+    bubble.className = "theme-bubble";
+    bubble.style.left = `${Math.random() * 100}%`;
+    bubble.style.width = `${size}px`;
+    bubble.style.height = `${size}px`;
+    bubble.style.animationDelay = `${Math.random() * 0.2}s`;
+    layer.append(bubble);
+  }
+  document.body.append(layer);
+  setTimeout(() => layer.remove(), 1100);
+};
 darkButton.addEventListener("click", () => {
   const enabled = document.body.classList.toggle("dark");
   localStorage.setItem("pf_dark", enabled);
+  showThemeBubbles(enabled);
 });
 
 const filterButtons = document.querySelectorAll("[data-filter]");
-const projectCards = document.querySelectorAll(".project-card[data-category]");
+const getProjectCards = () => document.querySelectorAll(".project-card[data-category]");
 const activitySearch = document.querySelector("#activity-search");
-const activityRows = document.querySelectorAll(".activity-table tbody tr");
 const menuToggle = document.querySelector(".menu-toggle");
 const navbarLinks = document.querySelector("#navbar-links");
 menuToggle.addEventListener("click", () => {
@@ -753,33 +901,39 @@ const updateActiveLink = () => {
 };
 window.addEventListener("scroll", updateActiveLink, { passive: true });
 updateActiveLink();
-activitySearch.addEventListener("input", () => {
+const updateActivitySearch = () => {
   const query = activitySearch.value.trim().toLocaleLowerCase();
-  activityRows.forEach((row) => {
-    row.hidden = !row.textContent.toLocaleLowerCase().includes(query);
+  document.querySelectorAll(".activity-table tbody tr").forEach((row) => {
+    const searchableText = [...row.cells].slice(0, 4).map((cell) => cell.textContent).join(" ");
+    row.hidden = !searchableText.toLocaleLowerCase().includes(query);
   });
-});
+};
+activitySearch.addEventListener("input", updateActivitySearch);
 const projectModal = document.querySelector("#project-modal");
 const modalClose = document.querySelector("#modal-close");
-projectCards.forEach((card) => {
-  card.querySelector("button").addEventListener("click", () => {
-    document.querySelector("#modal-title").textContent = card.querySelector("h3").textContent;
-    document.querySelector("#modal-motivation").textContent = card.dataset.motivation;
-    document.querySelector("#modal-process").textContent = card.dataset.process;
-    document.querySelector("#modal-reflection").textContent = card.dataset.reflection;
-    projectModal.showModal();
-  });
+document.querySelector(".project-grid").addEventListener("click", (event) => {
+  const detailButton = event.target.closest("[data-project-detail]");
+  if (!detailButton) return;
+  const card = detailButton.closest(".project-card");
+  document.querySelector("#modal-title").textContent = card.querySelector("h3").textContent;
+  document.querySelector("#modal-motivation").textContent = card.dataset.motivation;
+  document.querySelector("#modal-process").textContent = card.dataset.process;
+  document.querySelector("#modal-reflection").textContent = card.dataset.reflection;
+  projectModal.showModal();
 });
 modalClose.addEventListener("click", () => projectModal.close());
 projectModal.addEventListener("click", (event) => {
   if (event.target === projectModal) projectModal.close();
 });
+const applyProjectFilter = (filter) => {
+  getProjectCards().forEach((card) => {
+    card.hidden = filter !== "all" && card.dataset.category !== filter;
+  });
+};
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const filter = button.dataset.filter;
-    projectCards.forEach((card) => {
-      card.hidden = filter !== "all" && card.dataset.category !== filter;
-    });
+    applyProjectFilter(filter);
     filterButtons.forEach((item) => item.classList.toggle("active", item === button));
   });
 });
@@ -808,6 +962,311 @@ copyEmailButton.addEventListener("click", async () => {
     console.error("이메일 복사 실패:", error);
   }
 });
+const editorStatus = document.querySelector("#editor-status");
+const editorToggle = document.querySelector("#edit-mode-toggle");
+const editorDialog = document.querySelector("#content-editor");
+const editorForm = document.querySelector("#content-editor-form");
+const editorFields = document.querySelector("#editor-fields");
+const editorStorageKey = "vibecoding.portfolio-content.v1";
+const editorCategoryLabels = {
+  "web-coding": "웹·코딩",
+  "subject-inquiry": "교과탐구",
+  club: "동아리"
+};
+const editorSchemas = {
+  subjects: [{ key: "name", label: "교과 역량", required: true }],
+  roadmap: [
+    { key: "title", label: "단계 제목", required: true },
+    { key: "description", label: "설명", type: "textarea", required: true }
+  ],
+  projects: [
+    { key: "title", label: "프로젝트 제목", required: true },
+    {
+      key: "category", label: "카테고리", type: "select", required: true,
+      options: Object.entries(editorCategoryLabels).map(([value, label]) => ({ value, label }))
+    },
+    { key: "summary", label: "한 줄 요약", type: "textarea", required: true },
+    { key: "tools", label: "사용 도구 (쉼표로 구분)" },
+    { key: "icon", label: "배너 이모지" },
+    { key: "motivation", label: "탐구 동기", type: "textarea" },
+    { key: "process", label: "해결 과정", type: "textarea" },
+    { key: "reflection", label: "느낀 점", type: "textarea" }
+  ],
+  reading: [
+    { key: "title", label: "도서명", required: true },
+    { key: "author", label: "저자" },
+    { key: "quote", label: "핵심 문장", type: "textarea" },
+    { key: "connection", label: "진로와의 연결", type: "textarea" }
+  ],
+  activities: [
+    { key: "period", label: "시기", required: true },
+    { key: "title", label: "활동명", required: true },
+    { key: "category", label: "구분", required: true },
+    { key: "details", label: "역할 및 성과", type: "textarea", required: true }
+  ]
+};
+const makeNode = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = String(text);
+  return node;
+};
+const readInitialEditorData = () => ({
+  subjects: [...document.querySelectorAll(".subject-grid .subject-card")]
+    .map((card) => ({ name: card.textContent.trim() })),
+  roadmap: [...document.querySelectorAll(".roadmap-list .roadmap-item")]
+    .map((item) => ({
+      title: item.querySelector("h3").textContent.trim(),
+      description: item.querySelector("p").textContent.trim()
+    })),
+  projects: [...document.querySelectorAll(".project-grid .project-card")].map((card) => ({
+    title: card.querySelector("h3").textContent.trim(),
+    category: card.dataset.category,
+    summary: card.querySelector("p").textContent.trim(),
+    tools: [...card.querySelectorAll(".tool-tags span")].map((tag) => tag.textContent.trim()),
+    icon: card.querySelector(".project-banner").textContent.trim(),
+    motivation: card.dataset.motivation,
+    process: card.dataset.process,
+    reflection: card.dataset.reflection
+  })),
+  reading: [...document.querySelectorAll(".reading-grid .reading-card")].map((card) => ({
+    title: card.querySelector("h3").textContent.trim(),
+    author: card.querySelector(".author").textContent.replace(/^저자:\s*/, "").trim(),
+    quote: card.querySelector("blockquote").textContent.trim(),
+    connection: card.querySelector(".reading-connection").textContent.trim()
+  })),
+  activities: [...document.querySelectorAll(".activity-table tbody tr")].map((row) => ({
+    period: row.cells[0].textContent.trim(),
+    title: row.cells[1].textContent.trim(),
+    category: row.cells[2].textContent.trim(),
+    details: row.cells[3].innerText.trim()
+  }))
+});
+const normalizeEditorItem = (type, item) => Object.fromEntries(
+  editorSchemas[type].map((field) => {
+    const value = item[field.key];
+    if (field.key === "tools") {
+      return [field.key, Array.isArray(value) ? value.map(String) : []];
+    }
+    return [field.key, typeof value === "string" ? value : ""];
+  })
+);
+const initialEditorData = readInitialEditorData();
+let editableContent = initialEditorData;
+try {
+  const savedContent = localStorage.getItem(editorStorageKey);
+  if (savedContent !== null) {
+    const parsedContent = JSON.parse(savedContent);
+    const contentTypes = Object.keys(editorSchemas);
+    if (!parsedContent || contentTypes.some((type) =>
+      !Array.isArray(parsedContent[type]) ||
+      parsedContent[type].some((item) => !item || typeof item !== "object" || Array.isArray(item))
+    )) {
+      throw new Error("저장된 포트폴리오 데이터 형식이 올바르지 않습니다.");
+    }
+    editableContent = Object.fromEntries(contentTypes.map((type) => [
+      type,
+      parsedContent[type].map((item) => normalizeEditorItem(type, item))
+    ]));
+    editorStatus.textContent = "이 브라우저에 저장된 편집 내용을 불러왔습니다.";
+  }
+} catch (error) {
+  editorStatus.textContent = "저장된 내용을 불러오지 못했습니다. 원본 내용을 표시합니다.";
+  console.error("포트폴리오 데이터 불러오기 실패:", error);
+}
+const saveEditorContent = () => {
+  try {
+    localStorage.setItem(editorStorageKey, JSON.stringify(editableContent));
+    editorStatus.textContent = "변경 내용을 이 브라우저에 저장했습니다.";
+  } catch (error) {
+    editorStatus.textContent = "저장에 실패했습니다. 브라우저 저장 공간을 확인해 주세요.";
+    console.error("포트폴리오 데이터 저장 실패:", error);
+  }
+};
+const createItemActions = (type, index) => {
+  const actions = makeNode("div", "item-actions");
+  [["edit", "수정"], ["delete", "삭제"]].forEach(([action, label]) => {
+    const button = makeNode("button", "", label);
+    button.type = "button";
+    button.dataset.itemAction = action;
+    button.dataset.itemType = type;
+    button.dataset.itemIndex = String(index);
+    actions.append(button);
+  });
+  return actions;
+};
+const renderSubjects = () => {
+  const grid = document.querySelector(".subject-grid");
+  grid.replaceChildren();
+  editableContent.subjects.forEach((item, index) => {
+    const card = makeNode("article", "subject-card", item.name);
+    card.append(createItemActions("subjects", index));
+    grid.append(card);
+  });
+};
+const renderRoadmap = () => {
+  const list = document.querySelector(".roadmap-list");
+  list.replaceChildren();
+  editableContent.roadmap.forEach((item, index) => {
+    const card = makeNode("article", "roadmap-item");
+    card.append(makeNode("h3", "", item.title), makeNode("p", "", item.description));
+    card.append(createItemActions("roadmap", index));
+    list.append(card);
+  });
+};
+const renderProjects = () => {
+  const grid = document.querySelector(".project-grid");
+  grid.replaceChildren();
+  editableContent.projects.forEach((item, index) => {
+    const card = makeNode("article", "project-card");
+    card.dataset.category = item.category;
+    card.dataset.motivation = item.motivation;
+    card.dataset.process = item.process;
+    card.dataset.reflection = item.reflection;
+    card.append(makeNode("div", "project-banner", item.icon || "💡"));
+    card.lastElementChild.setAttribute("aria-hidden", "true");
+    card.append(makeNode("span", "category-badge", editorCategoryLabels[item.category] || item.category));
+    card.append(makeNode("h3", "", item.title), makeNode("p", "", item.summary));
+    const tools = makeNode("div", "tool-tags");
+    item.tools.forEach((tool) => tools.append(makeNode("span", "", tool)));
+    card.append(tools);
+    const detailButton = makeNode("button", "", "자세히 보기");
+    detailButton.type = "button";
+    detailButton.dataset.projectDetail = "true";
+    detailButton.setAttribute("aria-haspopup", "dialog");
+    card.append(detailButton, createItemActions("projects", index));
+    grid.append(card);
+  });
+};
+const renderReading = () => {
+  const grid = document.querySelector(".reading-grid");
+  grid.replaceChildren();
+  editableContent.reading.forEach((item, index) => {
+    const card = makeNode("article", "reading-card");
+    card.append(makeNode("h3", "", item.title));
+    card.append(makeNode("p", "author", `저자: ${item.author}`));
+    card.append(makeNode("blockquote", "", item.quote));
+    card.append(makeNode("p", "reading-connection", item.connection));
+    card.append(createItemActions("reading", index));
+    grid.append(card);
+  });
+};
+const renderActivities = () => {
+  const table = document.querySelector(".activity-table");
+  const header = table.querySelector("thead tr");
+  if (!header.querySelector(".editor-actions")) {
+    header.append(makeNode("th", "editor-actions", "관리"));
+  }
+  const body = table.querySelector("tbody");
+  body.replaceChildren();
+  editableContent.activities.forEach((item, index) => {
+    const row = makeNode("tr");
+    [item.period, item.title, item.category, item.details].forEach((value) => {
+      row.append(makeNode("td", "", value));
+    });
+    const actions = makeNode("td", "editor-actions");
+    actions.append(createItemActions("activities", index));
+    row.append(actions);
+    body.append(row);
+  });
+};
+const renderEditorContent = () => {
+  renderSubjects();
+  renderRoadmap();
+  renderProjects();
+  renderReading();
+  renderActivities();
+  const selectedFilter = document.querySelector(".project-filters button.active");
+  applyProjectFilter(selectedFilter ? selectedFilter.dataset.filter : "all");
+  updateActivitySearch();
+};
+[
+  ["subjects", "#subjects h2"],
+  ["roadmap", "#roadmap h2"],
+  ["projects", "#projects h2"],
+  ["reading", "#reading h2"],
+  ["activities", "#activities h2"]
+].forEach(([type, headingSelector]) => {
+  const button = makeNode("button", "section-add-button", "+ 항목 추가");
+  button.type = "button";
+  button.dataset.addItem = type;
+  document.querySelector(headingSelector).after(button);
+});
+const openContentEditor = (type, index = null) => {
+  const schema = editorSchemas[type];
+  const currentItem = index === null ? {} : editableContent[type][index];
+  editorFields.replaceChildren();
+  schema.forEach((field) => {
+    const label = makeNode("label", "editor-field");
+    label.append(makeNode("span", "", field.label));
+    const control = makeNode(field.type === "textarea" ? "textarea" : field.type === "select" ? "select" : "input");
+    control.name = field.key;
+    control.required = Boolean(field.required);
+    if (field.type === "select") {
+      field.options.forEach((optionData) => {
+        const option = makeNode("option", "", optionData.label);
+        option.value = optionData.value;
+        control.append(option);
+      });
+    } else if (field.type !== "textarea") {
+      control.type = "text";
+    } else {
+      control.rows = 3;
+    }
+    const value = currentItem[field.key];
+    control.value = Array.isArray(value) ? value.join(", ") : value || "";
+    label.append(control);
+    editorFields.append(label);
+  });
+  editorDialog.dataset.itemType = type;
+  editorDialog.dataset.itemIndex = index === null ? "" : String(index);
+  document.querySelector("#editor-title").textContent = index === null ? "항목 추가" : "항목 수정";
+  editorDialog.showModal();
+};
+editorToggle.addEventListener("click", () => {
+  const editing = document.body.classList.toggle("edit-mode");
+  editorToggle.setAttribute("aria-pressed", String(editing));
+  editorToggle.textContent = editing ? "편집 완료" : "편집하기";
+});
+document.addEventListener("click", (event) => {
+  const addButton = event.target.closest("[data-add-item]");
+  if (addButton) {
+    openContentEditor(addButton.dataset.addItem);
+    return;
+  }
+  const actionButton = event.target.closest("[data-item-action]");
+  if (!actionButton) return;
+  const type = actionButton.dataset.itemType;
+  const index = Number(actionButton.dataset.itemIndex);
+  if (actionButton.dataset.itemAction === "edit") {
+    openContentEditor(type, index);
+    return;
+  }
+  if (window.confirm("이 항목을 삭제할까요?")) {
+    editableContent[type].splice(index, 1);
+    renderEditorContent();
+    saveEditorContent();
+  }
+});
+document.querySelector("#editor-cancel").addEventListener("click", () => editorDialog.close());
+editorForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const type = editorDialog.dataset.itemType;
+  const index = editorDialog.dataset.itemIndex;
+  const formData = new FormData(editorForm);
+  const item = Object.fromEntries(editorSchemas[type].map((field) => {
+    const value = String(formData.get(field.key) || "").trim();
+    return [field.key, field.key === "tools"
+      ? value.split(",").map((tool) => tool.trim()).filter(Boolean)
+      : value];
+  }));
+  if (index === "") editableContent[type].push(item);
+  else editableContent[type][Number(index)] = item;
+  editorDialog.close();
+  renderEditorContent();
+  saveEditorContent();
+});
+renderEditorContent();
 </script>
 </body>
 </html>
